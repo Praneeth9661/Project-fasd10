@@ -11,6 +11,7 @@ import AssignmentsPage from './pages/AssignmentsPage';
 import AnnouncementsPage from './pages/AnnouncementsPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import SettingsPage from './pages/SettingsPage';
+import ContentPage from './pages/ContentPage';
 import './index.css';
 
 function AppShell() {
@@ -33,13 +34,14 @@ function AppShell() {
 
   const pageMap = {
     dashboard: <Dashboard />,
-    courses: <CoursesPage />,
-    'my-courses': <CoursesPage />,
+    courses: <CoursesPage view="browse" />,
+    'my-courses': <CoursesPage view="my-learning" />,
     users: <UsersPage />,
     assignments: <AssignmentsPage />,
     announcements: <AnnouncementsPage />,
     analytics: <AnalyticsPage />,
     settings: <SettingsPage />,
+    content: <ContentPage />,
   };
 
   return (

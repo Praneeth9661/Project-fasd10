@@ -22,7 +22,7 @@ const STATUS_COLOR = {
     completed: { bg: 'rgba(108,99,255,0.15)', color: '#a78bfa' },
 };
 
-// ── Admin: Create Assignment Modal ─────────────────────────────────────────────
+// ── Instructor: Create Assignment Modal ────────────────────────────────────────
 function CreateAssignmentModal({ onClose, onSave, myCourses }) {
     const [form, setForm] = useState({
         title: '', courseId: myCourses[0]?.id || '', dueDate: '', maxScore: 100, description: '',
@@ -104,7 +104,7 @@ function CreateAssignmentModal({ onClose, onSave, myCourses }) {
     );
 }
 
-// ── Admin: Grade / Re-grade Modal ──────────────────────────────────────────────
+// ── Instructor: Grade / Re-grade Modal ────────────────────────────────────────
 function GradeModal({ submission, onClose, onGrade }) {
     const [score, setScore] = useState(submission.score ?? '');
     const [feedback, setFeedback] = useState(submission.feedback || '');
@@ -117,7 +117,6 @@ function GradeModal({ submission, onClose, onGrade }) {
                     <button className="modal-close" onClick={onClose}><X size={16} /></button>
                 </div>
 
-                {/* Meta */}
                 <div style={{ background: 'var(--bg-surface)', borderRadius: 10, padding: 16, marginBottom: 20, border: '1px solid var(--border-light)' }}>
                     <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>{submission.assignmentTitle}</div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', gap: 10 }}>
@@ -126,7 +125,6 @@ function GradeModal({ submission, onClose, onGrade }) {
                     </div>
                 </div>
 
-                {/* Student answer */}
                 {submission.answer && (
                     <div style={{ marginBottom: 18 }}>
                         <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
@@ -174,7 +172,6 @@ function SubmitModal({ assignment, onClose, onSubmit }) {
                     <button className="modal-close" onClick={onClose}><X size={16} /></button>
                 </div>
 
-                {/* Assignment info */}
                 <div style={{ background: 'var(--bg-surface)', borderRadius: 10, padding: 16, marginBottom: 16, border: '1px solid var(--border-light)' }}>
                     <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4 }}>{assignment.title}</div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', gap: 10, flexWrap: 'wrap' }}>
@@ -184,7 +181,6 @@ function SubmitModal({ assignment, onClose, onSubmit }) {
                     </div>
                 </div>
 
-                {/* Instructions */}
                 {assignment.description && (
                     <div style={{ marginBottom: 18, padding: '12px 14px', background: 'rgba(108,99,255,0.08)', borderRadius: 8, border: '1px solid rgba(108,99,255,0.2)', fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                         <strong style={{ color: 'var(--primary-light)', fontSize: 12, display: 'block', marginBottom: 4 }}>Instructions:</strong>
@@ -221,7 +217,7 @@ export default function AssignmentsPage() {
         currentUser,
         addAssignment, deleteAssignment,
         submitAssignment, gradeSubmission,
-        getAdminCourses, getAdminAssignments, getAdminSubmissions,
+        getInstructorCourses, getInstructorAssignments, getInstructorSubmissions,
         getStudentAssignments, submissions,
     } = useApp();
 
@@ -231,20 +227,20 @@ export default function AssignmentsPage() {
     const [submittingAssignment, setSubmittingAssignment] = useState(null);
     const [deleteConfirmId, setDeleteConfirmId] = useState(null);
 
-    const isAdmin = currentUser.role === ROLES.ADMIN;
+    const isInstructor = currentUser.role === ROLES.INSTRUCTOR;
     const isStudent = currentUser.role === ROLES.STUDENT;
 
     // Scoped data
-    const myCourses = isAdmin ? getAdminCourses(currentUser.id).filter(c => c.status === 'published') : [];
-    const myAssignments = isAdmin
-        ? getAdminAssignments(currentUser.id)
+    const myCourses = isInstructor ? getInstructorCourses(currentUser.id).filter(c => c.status === 'published') : [];
+    const myAssignments = isInstructor
+        ? getInstructorAssignments(currentUser.id)
         : getStudentAssignments(currentUser.id);
-    const mySubmissions = isAdmin
-        ? getAdminSubmissions(currentUser.id)
+    const mySubmissions = isInstructor
+        ? getInstructorSubmissions(currentUser.id)
         : submissions.filter(s => s.studentId === currentUser.id);
 
     const submittedIds = new Set(mySubmissions.filter(s => s.studentId === currentUser.id).map(s => s.assignmentId));
-    const pendingCount = isAdmin ? mySubmissions.filter(s => s.status === 'pending').length : 0;
+    const pendingCount = isInstructor ? mySubmissions.filter(s => s.status === 'pending').length : 0;
 
     return (
         <div className="animate-fadeIn">
@@ -253,12 +249,12 @@ export default function AssignmentsPage() {
                 <div>
                     <div className="page-title">Assignments</div>
                     <div className="page-subtitle">
-                        {isAdmin
+                        {isInstructor
                             ? `${myAssignments.length} assignment${myAssignments.length !== 1 ? 's' : ''} · ${pendingCount} pending review`
                             : `${myAssignments.length} available · ${mySubmissions.length} submitted`}
                     </div>
                 </div>
-                {isAdmin && (
+                {isInstructor && (
                     <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
                         <Plus size={16} /> Create Assignment
                     </button>
@@ -284,10 +280,15 @@ export default function AssignmentsPage() {
                             <FileText size={52} style={{ marginBottom: 16, opacity: 0.3 }} />
                             <div style={{ fontSize: 18, fontWeight: 600, marginBottom: 8, color: 'var(--text-secondary)' }}>No assignments yet</div>
                             <div style={{ fontSize: 14 }}>
-                                {isAdmin
+                                {isInstructor
                                     ? 'Click "Create Assignment" to add the first one. You must have a published course first.'
                                     : 'No assignments for your enrolled courses yet.'}
                             </div>
+                            {isInstructor && (
+                                <button className="btn btn-primary" style={{ marginTop: 20 }} onClick={() => setShowCreate(true)}>
+                                    <Plus size={16} /> Create First Assignment
+                                </button>
+                            )}
                         </div>
                     )}
 
@@ -306,7 +307,7 @@ export default function AssignmentsPage() {
                                         <span><BookOpen size={12} /> {a.courseName}</span>
                                         <span><Clock size={12} /> Due: {a.dueDate}</span>
                                         <span>Max: {a.maxScore} pts</span>
-                                        {isAdmin && <span>{a.submissions} submitted · {a.graded} graded</span>}
+                                        {isInstructor && <span>{a.submissions} submitted · {a.graded} graded</span>}
                                     </div>
                                     {a.description && (
                                         <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4, lineHeight: 1.5 }}>{a.description}</div>
@@ -322,7 +323,7 @@ export default function AssignmentsPage() {
                                                 <Upload size={13} /> Submit
                                             </button>
                                     )}
-                                    {isAdmin && (
+                                    {isInstructor && (
                                         <button className="btn-icon btn-sm" style={{ color: 'var(--danger)' }} title="Delete"
                                             onClick={() => setDeleteConfirmId(a.id)}>
                                             <Trash2 size={14} />
@@ -354,29 +355,27 @@ export default function AssignmentsPage() {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                             {mySubmissions.map(s => (
                                 <div key={s.id} className="card" style={{ display: 'flex', alignItems: 'flex-start', gap: 20, padding: '18px 24px' }}>
-                                    {isAdmin && (
+                                    {isInstructor && (
                                         <div className="avatar-placeholder" style={{ width: 40, height: 40, background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: 13, flexShrink: 0 }}>
                                             {s.studentInitials}
                                         </div>
                                     )}
                                     <div style={{ flex: 1, minWidth: 0 }}>
-                                        {isAdmin && (
+                                        {isInstructor && (
                                             <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>{s.studentName}</div>
                                         )}
-                                        <div style={{ fontSize: 13, fontWeight: isAdmin ? 400 : 600, color: isAdmin ? 'var(--text-secondary)' : 'var(--text-primary)', marginBottom: 4 }}>
+                                        <div style={{ fontSize: 13, fontWeight: isInstructor ? 400 : 600, color: isInstructor ? 'var(--text-secondary)' : 'var(--text-primary)', marginBottom: 4 }}>
                                             {s.assignmentTitle}
                                         </div>
                                         <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', gap: 12, flexWrap: 'wrap' }}>
                                             <span>{s.courseName}</span>
                                             <span>• Submitted: {s.submittedAt}</span>
                                         </div>
-                                        {/* Answer preview */}
                                         {s.answer && (
                                             <div style={{ marginTop: 10, padding: '10px 12px', background: 'var(--bg-surface)', borderRadius: 8, fontSize: 12, color: 'var(--text-secondary)', lineHeight: 1.6, maxHeight: 100, overflowY: 'auto', border: '1px solid var(--border-light)', whiteSpace: 'pre-wrap', wordBreak: 'break-word' }}>
                                                 {s.answer}
                                             </div>
                                         )}
-                                        {/* Feedback */}
                                         {s.feedback && (
                                             <div style={{ marginTop: 8, padding: '8px 12px', background: 'rgba(16,185,129,0.08)', borderRadius: 8, fontSize: 12, color: '#34d399', border: '1px solid rgba(16,185,129,0.2)' }}>
                                                 <strong>Feedback:</strong> {s.feedback}
@@ -386,7 +385,7 @@ export default function AssignmentsPage() {
 
                                     <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 10, flexShrink: 0 }}>
                                         <ScoreBadge score={s.score} maxScore={s.maxScore} />
-                                        {isAdmin && (
+                                        {isInstructor && (
                                             <button className="btn btn-primary btn-sm" onClick={() => setGradingSubmission(s)}>
                                                 {s.status === 'graded' ? <><Edit3 size={12} /> Re-grade</> : <><Star size={12} /> Grade</>}
                                             </button>

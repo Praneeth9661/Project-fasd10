@@ -202,9 +202,13 @@ export default function AnalyticsPage() {
         </div>
     );
 
+    // Admin, Instructor, Content Creator all see platform-level analytics
+    const title = currentUser.role === ROLES.INSTRUCTOR ? 'Teaching Analytics' : 'Analytics';
+    const subtitle = currentUser.role === ROLES.INSTRUCTOR ? 'Platform-wide performance insights' : 'Platform performance insights';
+
     return (
         <div className="animate-fadeIn">
-            <div className="page-header"><div className="page-title">Analytics</div><div className="page-subtitle">Platform performance insights</div></div>
+            <div className="page-header"><div className="page-title">{title}</div><div className="page-subtitle">{subtitle}</div></div>
             <AdminAnalytics />
         </div>
     );

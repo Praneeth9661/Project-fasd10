@@ -1,15 +1,18 @@
 import { useState } from 'react';
 import { useApp, ROLES } from '../context/AppContext';
-import { BookOpen, LayoutDashboard, Users, BookMarked, FileText, Megaphone, BarChart2, Settings, LogOut, ChevronRight, GraduationCap, Star } from 'lucide-react';
+import {
+    BookOpen, LayoutDashboard, Users, BookMarked, FileText,
+    Megaphone, BarChart2, Settings, LogOut, ChevronRight,
+    GraduationCap, Star, Palette, Shield, Package,
+} from 'lucide-react';
 
 const NAV_CONFIG = {
     [ROLES.ADMIN]: [
         {
             label: 'Overview', items: [
                 { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-                { id: 'users', label: 'User Management', icon: Users, badge: null },
+                { id: 'users', label: 'User Management', icon: Users },
                 { id: 'courses', label: 'All Courses', icon: BookMarked },
-                { id: 'assignments', label: 'Assignments', icon: FileText },
                 { id: 'announcements', label: 'Announcements', icon: Megaphone },
                 { id: 'analytics', label: 'Analytics', icon: BarChart2 },
             ],
@@ -20,6 +23,22 @@ const NAV_CONFIG = {
             ],
         },
     ],
+    [ROLES.INSTRUCTOR]: [
+        {
+            label: 'Teaching', items: [
+                { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+                { id: 'courses', label: 'My Courses', icon: BookMarked },
+                { id: 'assignments', label: 'Assignments', icon: FileText },
+                { id: 'announcements', label: 'Announcements', icon: Megaphone },
+                { id: 'analytics', label: 'Analytics', icon: BarChart2 },
+            ],
+        },
+        {
+            label: 'Account', items: [
+                { id: 'settings', label: 'Settings', icon: Settings },
+            ],
+        },
+    ],
     [ROLES.STUDENT]: [
         {
             label: 'Learning', items: [
@@ -27,6 +46,7 @@ const NAV_CONFIG = {
                 { id: 'courses', label: 'Browse Courses', icon: BookMarked },
                 { id: 'my-courses', label: 'My Learning', icon: GraduationCap },
                 { id: 'assignments', label: 'Assignments', icon: FileText },
+                { id: 'content', label: 'Study Materials', icon: Package },
             ],
         },
         {
@@ -36,17 +56,42 @@ const NAV_CONFIG = {
             ],
         },
     ],
+    [ROLES.CONTENT_CREATOR]: [
+        {
+            label: 'Content', items: [
+                { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+                { id: 'content', label: 'Content Library', icon: Package },
+                { id: 'courses', label: 'Browse Courses', icon: BookMarked },
+                { id: 'announcements', label: 'Announcements', icon: Megaphone },
+            ],
+        },
+        {
+            label: 'Account', items: [
+                { id: 'settings', label: 'Settings', icon: Settings },
+            ],
+        },
+    ],
 };
 
 const ROLE_BADGE_COLORS = {
     [ROLES.ADMIN]: { bg: 'rgba(239,68,68,0.15)', color: '#f87171' },
+    [ROLES.INSTRUCTOR]: { bg: 'rgba(108,99,255,0.15)', color: '#a78bfa' },
     [ROLES.STUDENT]: { bg: 'rgba(16,185,129,0.15)', color: '#34d399' },
+    [ROLES.CONTENT_CREATOR]: { bg: 'rgba(245,158,11,0.15)', color: '#fbbf24' },
+};
+
+const ROLE_ICONS = {
+    [ROLES.ADMIN]: <Shield size={10} />,
+    [ROLES.INSTRUCTOR]: <Star size={10} />,
+    [ROLES.STUDENT]: <GraduationCap size={10} />,
+    [ROLES.CONTENT_CREATOR]: <Palette size={10} />,
 };
 
 export default function Sidebar({ activePage, setActivePage, onLogout }) {
     const { currentUser } = useApp();
     const navSections = NAV_CONFIG[currentUser.role] || NAV_CONFIG[ROLES.STUDENT];
     const roleColor = ROLE_BADGE_COLORS[currentUser.role] || ROLE_BADGE_COLORS[ROLES.STUDENT];
+    const roleIcon = ROLE_ICONS[currentUser.role];
 
     return (
         <aside className="sidebar">
@@ -69,7 +114,7 @@ export default function Sidebar({ activePage, setActivePage, onLogout }) {
                     background: roleColor.bg, color: roleColor.color,
                     fontSize: 11, fontWeight: 700, letterSpacing: '0.5px', textTransform: 'uppercase',
                 }}>
-                    <Star size={10} fill="currentColor" />
+                    {roleIcon}
                     {currentUser.role}
                 </div>
             </div>

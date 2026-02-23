@@ -2,12 +2,38 @@ import { useState } from 'react';
 import { useApp, ROLES } from '../context/AppContext';
 import {
     BookOpen, Eye, EyeOff, UserPlus, User, Shield,
-    AlertCircle, CheckCircle, ArrowLeft, Check,
+    AlertCircle, CheckCircle, ArrowLeft, Check, Star, Palette,
 } from 'lucide-react';
 
 const ROLE_INFO = [
-    { role: ROLES.STUDENT, icon: <User size={20} />, desc: 'Enroll in courses & track your progress', color: '#34d399', bg: 'rgba(16,185,129,0.15)' },
-    { role: ROLES.ADMIN, icon: <Shield size={20} />, desc: 'Full platform control & management', color: '#f87171', bg: 'rgba(239,68,68,0.15)' },
+    {
+        role: ROLES.ADMIN,
+        icon: <Shield size={20} />,
+        desc: 'Manage platform settings, users & delete courses',
+        color: '#f87171',
+        bg: 'rgba(239,68,68,0.15)',
+    },
+    {
+        role: ROLES.INSTRUCTOR,
+        icon: <Star size={20} />,
+        desc: 'Create courses, manage assignments & grade students',
+        color: '#a78bfa',
+        bg: 'rgba(108,99,255,0.15)',
+    },
+    {
+        role: ROLES.STUDENT,
+        icon: <User size={20} />,
+        desc: 'Enroll in courses, submit assignments & track progress',
+        color: '#34d399',
+        bg: 'rgba(16,185,129,0.15)',
+    },
+    {
+        role: ROLES.CONTENT_CREATOR,
+        icon: <Palette size={20} />,
+        desc: 'Develop text-based course materials & educational content',
+        color: '#fbbf24',
+        bg: 'rgba(245,158,11,0.15)',
+    },
 ];
 
 function PasswordStrength({ password }) {
@@ -106,7 +132,7 @@ export default function SignupPage({ onSignup, onGoLogin }) {
             <div className="login-bg-orb" style={{ width: 500, height: 500, background: 'rgba(108,99,255,0.1)', top: -150, left: -150 }} />
             <div className="login-bg-orb" style={{ width: 300, height: 300, background: 'rgba(6,182,212,0.07)', bottom: -80, right: -80 }} />
 
-            <div className="login-card" style={{ maxWidth: 480 }}>
+            <div className="login-card" style={{ maxWidth: 520 }}>
                 {/* Brand */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, justifyContent: 'center', marginBottom: 24 }}>
                     <div className="sidebar-logo-icon animate-glow"><BookOpen size={20} color="#fff" /></div>
@@ -142,13 +168,13 @@ export default function SignupPage({ onSignup, onGoLogin }) {
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 28 }}>
                             {ROLE_INFO.map(({ role, icon, desc, color, bg }) => (
                                 <button key={role} onClick={() => setRole(role)}
-                                    style={{ padding: '20px 16px', borderRadius: 14, cursor: 'pointer', textAlign: 'left', border: selectedRole === role ? `2px solid ${color}` : '2px solid var(--border-light)', background: selectedRole === role ? bg : 'var(--bg-surface)', transition: 'all 0.2s', display: 'flex', flexDirection: 'column', gap: 10, transform: selectedRole === role ? 'translateY(-2px)' : 'none', boxShadow: selectedRole === role ? `0 6px 24px ${color}25` : 'none', position: 'relative' }}>
-                                    <div style={{ width: 40, height: 40, borderRadius: 10, background: selectedRole === role ? `${color}25` : 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: selectedRole === role ? color : 'var(--text-muted)' }}>
+                                    style={{ padding: '18px 14px', borderRadius: 14, cursor: 'pointer', textAlign: 'left', border: selectedRole === role ? `2px solid ${color}` : '2px solid var(--border-light)', background: selectedRole === role ? bg : 'var(--bg-surface)', transition: 'all 0.2s', display: 'flex', flexDirection: 'column', gap: 8, transform: selectedRole === role ? 'translateY(-2px)' : 'none', boxShadow: selectedRole === role ? `0 6px 24px ${color}25` : 'none', position: 'relative' }}>
+                                    <div style={{ width: 38, height: 38, borderRadius: 10, background: selectedRole === role ? `${color}25` : 'var(--bg-elevated)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: selectedRole === role ? color : 'var(--text-muted)' }}>
                                         {icon}
                                     </div>
                                     <div>
-                                        <div style={{ fontSize: 15, fontWeight: 700, color: selectedRole === role ? 'var(--text-primary)' : 'var(--text-secondary)', marginBottom: 4 }}>{role}</div>
-                                        <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>{desc}</div>
+                                        <div style={{ fontSize: 13, fontWeight: 700, color: selectedRole === role ? 'var(--text-primary)' : 'var(--text-secondary)', marginBottom: 3 }}>{role}</div>
+                                        <div style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.5 }}>{desc}</div>
                                     </div>
                                     {selectedRole === role && (
                                         <div style={{ position: 'absolute', top: 10, right: 10 }}>
