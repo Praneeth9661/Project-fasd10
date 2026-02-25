@@ -2,11 +2,18 @@ import { createContext, useContext, useState } from 'react';
 
 const AppContext = createContext();
 
-export const ROLES = { ADMIN: 'Admin', STUDENT: 'Student' };
+export const ROLES = {
+  ADMIN: 'Admin',
+  INSTRUCTOR: 'Instructor',
+  STUDENT: 'Student',
+  CONTENT_CREATOR: 'Content Creator',
+};
 
 const ROLE_COLORS = {
   Admin: { bg: 'rgba(239,68,68,0.15)', color: '#f87171', border: 'rgba(239,68,68,0.3)' },
+  Instructor: { bg: 'rgba(108,99,255,0.15)', color: '#a78bfa', border: 'rgba(108,99,255,0.3)' },
   Student: { bg: 'rgba(16,185,129,0.15)', color: '#34d399', border: 'rgba(16,185,129,0.3)' },
+  'Content Creator': { bg: 'rgba(245,158,11,0.15)', color: '#fbbf24', border: 'rgba(245,158,11,0.3)' },
 };
 
 export const COURSE_THUMBS = [
@@ -21,16 +28,16 @@ export const COURSE_THUMBS = [
 ];
 
 export function AppProvider({ children }) {
-  // ── All state starts EMPTY — no pre-seeded data ───────────────────────────
   const [currentUser, setCurrentUser] = useState(null);
   const [users, setUsers] = useState([]);
   const [courses, setCourses] = useState([]);
   const [assignments, setAssignments] = useState([]);
   const [submissions, setSubmissions] = useState([]);
   const [announcements, setAnnouncements] = useState([]);
-  // enrollments: { [courseId]: [userId, userId, ...] }
   const [enrollments, setEnrollments] = useState({});
   const [notifications, setNotifications] = useState([]);
+  // contentItems: materials created by Content Creators
+  const [contentItems, setContentItems] = useState([]);
 
   // ── AUTH ──────────────────────────────────────────────────────────────────
 
@@ -72,7 +79,7 @@ export function AppProvider({ children }) {
   const logout = () => setCurrentUser(null);
 
   // ── COURSES ───────────────────────────────────────────────────────────────
-  // Each course stores `createdBy: adminId` so it is only visible to that admin.
+  // Only Instructors can create/edit courses. createdBy = instructor id.
 
   const addCourse = (courseData) => {
     const newCourse = {
@@ -80,7 +87,7 @@ export function AppProvider({ children }) {
       id: Date.now(),
       students: 0,
       rating: 0,
-      createdBy: currentUser.id,          // ← owner
+      createdBy: currentUser.id,
       createdByName: currentUser.name,
       thumb: COURSE_THUMBS[courses.length % COURSE_THUMBS.length],
       createdAt: new Date().toISOString().split('T')[0],
@@ -92,30 +99,31 @@ export function AppProvider({ children }) {
   const updateCourse = (id, updates) =>
     setCourses(prev => prev.map(c => c.id === id ? { ...c, ...updates } : c));
 
+  // Only Admin can delete courses (cascade)
   const deleteCourse = (id) => {
     setCourses(prev => prev.filter(c => c.id !== id));
-    // cascade: delete all assignments & their submissions for this course
     const affectedAssignmentIds = assignments.filter(a => a.courseId === id).map(a => a.id);
     setAssignments(prev => prev.filter(a => a.courseId !== id));
     setSubmissions(prev => prev.filter(s => !affectedAssignmentIds.includes(s.assignmentId)));
     setEnrollments(prev => { const e = { ...prev }; delete e[id]; return e; });
+    setContentItems(prev => prev.filter(ci => ci.courseId !== id));
   };
 
   // ── SCOPED VIEWS ──────────────────────────────────────────────────────────
 
-  /** Courses this admin created */
-  const getAdminCourses = (adminId) => courses.filter(c => c.createdBy === adminId);
+  /** Courses an Instructor created */
+  const getInstructorCourses = (instructorId) => courses.filter(c => c.createdBy === instructorId);
 
-  /** Published courses a student can browse (all admins' published courses) */
+  /** All published courses — visible to Students, Content Creators, and Admins */
   const getPublishedCourses = () => courses.filter(c => c.status === 'published');
 
   /** Courses a student is enrolled in */
   const getEnrolledCourses = (studentId) =>
     courses.filter(c => (enrollments[c.id] || []).includes(studentId));
 
-  /** Assignments visible to an admin: only for their own courses */
-  const getAdminAssignments = (adminId) => {
-    const myCourseIds = new Set(getAdminCourses(adminId).map(c => c.id));
+  /** Assignments an Instructor can manage: only for their own courses */
+  const getInstructorAssignments = (instructorId) => {
+    const myCourseIds = new Set(getInstructorCourses(instructorId).map(c => c.id));
     return assignments.filter(a => myCourseIds.has(a.courseId));
   };
 
@@ -125,16 +133,16 @@ export function AppProvider({ children }) {
     return assignments.filter(a => enrolledIds.has(a.courseId));
   };
 
-  /** Submissions visible to an admin: only for their course assignments */
-  const getAdminSubmissions = (adminId) => {
-    const myAssignmentIds = new Set(getAdminAssignments(adminId).map(a => a.id));
+  /** Submissions visible to an instructor: only for their course assignments */
+  const getInstructorSubmissions = (instructorId) => {
+    const myAssignmentIds = new Set(getInstructorAssignments(instructorId).map(a => a.id));
     return submissions.filter(s => myAssignmentIds.has(s.assignmentId));
   };
 
   // ── ENROLLMENTS ───────────────────────────────────────────────────────────
 
   const enrollStudent = (userId, courseId) => {
-    if ((enrollments[courseId] || []).includes(userId)) return; // already enrolled
+    if ((enrollments[courseId] || []).includes(userId)) return;
     setEnrollments(prev => ({
       ...prev,
       [courseId]: [...(prev[courseId] || []), userId],
@@ -146,6 +154,7 @@ export function AppProvider({ children }) {
     !!(enrollments[courseId] || []).includes(userId);
 
   // ── ASSIGNMENTS ───────────────────────────────────────────────────────────
+  // Only Instructors can add/delete assignments
 
   const addAssignment = ({ title, courseId, dueDate, maxScore, description }) => {
     const course = courses.find(c => c.id === Number(courseId));
@@ -154,7 +163,7 @@ export function AppProvider({ children }) {
       title,
       courseId: Number(courseId),
       courseName: course?.title || '',
-      createdBy: currentUser.id,          // ← owner (same admin as course)
+      createdBy: currentUser.id,
       dueDate,
       maxScore: Number(maxScore) || 100,
       description: description || '',
@@ -213,9 +222,36 @@ export function AppProvider({ children }) {
 
   // ── USERS (admin: manage all) ──────────────────────────────────────────────
 
-  const addUser = (user) => setUsers(prev => [{ ...user, id: Date.now(), initials: user.name.split(' ').map(n => n[0]).join('').toUpperCase(), status: 'active', courses: 0 }, ...prev]);
+  const addUser = (user) => setUsers(prev => [{
+    ...user,
+    id: Date.now(),
+    initials: user.name.split(' ').map(n => n[0]).join('').toUpperCase(),
+    status: 'active',
+    courses: 0,
+  }, ...prev]);
   const updateUser = (id, updates) => setUsers(prev => prev.map(u => u.id === id ? { ...u, ...updates } : u));
   const deleteUser = (id) => setUsers(prev => prev.filter(u => u.id !== id));
+
+  // ── CONTENT ITEMS (Content Creator) ───────────────────────────────────────
+
+  const addContent = (item) => {
+    const newItem = {
+      ...item,
+      id: Date.now(),
+      createdBy: currentUser.id,
+      createdByName: currentUser.name,
+      views: 0,
+      createdAt: new Date().toISOString().split('T')[0],
+    };
+    setContentItems(prev => [newItem, ...prev]);
+    return newItem;
+  };
+
+  const updateContent = (id, updates) =>
+    setContentItems(prev => prev.map(ci => ci.id === id ? { ...ci, ...updates } : ci));
+
+  const deleteContent = (id) =>
+    setContentItems(prev => prev.filter(ci => ci.id !== id));
 
   // ── ANNOUNCEMENTS ─────────────────────────────────────────────────────────
 
@@ -235,15 +271,17 @@ export function AppProvider({ children }) {
       users, addUser, updateUser, deleteUser,
       // courses
       courses, addCourse, updateCourse, deleteCourse,
-      getAdminCourses, getPublishedCourses, getEnrolledCourses,
+      getInstructorCourses, getPublishedCourses, getEnrolledCourses,
       // enrollments
       enrollments, enrollStudent, isEnrolled,
       // assignments
       assignments, addAssignment, deleteAssignment,
-      getAdminAssignments, getStudentAssignments,
+      getInstructorAssignments, getStudentAssignments,
       // submissions
       submissions, submitAssignment, gradeSubmission,
-      getAdminSubmissions,
+      getInstructorSubmissions,
+      // content items
+      contentItems, addContent, updateContent, deleteContent,
       // announcements
       announcements, addAnnouncement,
       // notifications
