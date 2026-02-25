@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useApp, ROLES } from '../context/AppContext';
 import {
     BookOpen, LayoutDashboard, Users, BookMarked, FileText,
@@ -87,11 +88,17 @@ const ROLE_ICONS = {
     [ROLES.CONTENT_CREATOR]: <Palette size={10} />,
 };
 
-export default function Sidebar({ activePage, setActivePage, onLogout }) {
+export default function Sidebar({ onLogout }) {
     const { currentUser } = useApp();
+    const navigate = useNavigate();
+    const location = useLocation();
+
     const navSections = NAV_CONFIG[currentUser.role] || NAV_CONFIG[ROLES.STUDENT];
     const roleColor = ROLE_BADGE_COLORS[currentUser.role] || ROLE_BADGE_COLORS[ROLES.STUDENT];
     const roleIcon = ROLE_ICONS[currentUser.role];
+
+    // Determine active page from current pathname
+    const currentPath = location.pathname.substring(1) || 'dashboard';
 
     return (
         <aside className="sidebar">
@@ -127,8 +134,8 @@ export default function Sidebar({ activePage, setActivePage, onLogout }) {
                         {section.items.map(({ id, label, icon: Icon, badge }) => (
                             <div
                                 key={id}
-                                className={`sidebar-nav-item ${activePage === id ? 'active' : ''}`}
-                                onClick={() => setActivePage(id)}
+                                className={`sidebar-nav-item ${currentPath === id ? 'active' : ''}`}
+                                onClick={() => navigate(`/${id}`)}
                             >
                                 <Icon size={16} />
                                 {label}
@@ -141,7 +148,7 @@ export default function Sidebar({ activePage, setActivePage, onLogout }) {
 
             {/* Footer */}
             <div className="sidebar-footer">
-                <div className="sidebar-user" onClick={() => setActivePage('settings')}>
+                <div className="sidebar-user" onClick={() => navigate('/settings')}>
                     <div className="avatar-placeholder" style={{ width: 36, height: 36, background: 'linear-gradient(135deg, var(--primary), var(--primary-dark))', color: '#fff', fontSize: 13 }}>
                         {currentUser.initials}
                     </div>

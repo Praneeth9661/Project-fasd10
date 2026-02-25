@@ -1,9 +1,11 @@
 import { useState, useRef, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { Search, Bell, Check } from 'lucide-react';
 
-export default function TopHeader({ activePage }) {
+export default function TopHeader() {
     const { currentUser, notifications, setNotifications } = useApp();
+    const location = useLocation();
     const [showNotifs, setShowNotifs] = useState(false);
     const [searchQuery, setSearchQuery] = useState('');
     const notifRef = useRef(null);
@@ -26,11 +28,14 @@ export default function TopHeader({ activePage }) {
         analytics: 'Analytics', content: 'Content Library', announcements: 'Announcements', settings: 'Settings',
     };
 
+    // Determine active page from current pathname
+    const currentPath = location.pathname.substring(1) || 'dashboard';
+
     return (
         <header className="top-header">
             <div>
                 <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {pageLabels[activePage] || 'Dashboard'}
+                    {pageLabels[currentPath] || 'Dashboard'}
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 1 }}>
                     Welcome back, {currentUser.name.split(' ')[0]} 👋
