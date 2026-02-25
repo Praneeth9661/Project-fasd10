@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import Sidebar from './components/Sidebar';
 import TopHeader from './components/TopHeader';
@@ -16,41 +17,44 @@ import './index.css';
 
 function AppShell() {
   const { currentUser, logout } = useApp();
-  const [screen, setScreen] = useState('login'); // 'login' | 'signup'
-  const [activePage, setActivePage] = useState('dashboard');
+  const navigate = useNavigate();
+  const location = useLocation();
 
   if (!currentUser) {
-    if (screen === 'signup') {
-      return <SignupPage onSignup={() => { }} onGoLogin={() => setScreen('login')} />;
-    }
-    return <LoginPage onLogin={() => { }} onGoSignup={() => setScreen('signup')} />;
+    return (
+      <Routes>
+        <Route path="/login" element={<LoginPage onLogin={() => { }} onGoSignup={() => navigate('/signup')} />} />
+        <Route path="/signup" element={<SignupPage onSignup={() => { }} onGoLogin={() => navigate('/login')} />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
   }
 
   const handleLogout = () => {
     logout();
-    setScreen('login');
-    setActivePage('dashboard');
-  };
-
-  const pageMap = {
-    dashboard: <Dashboard />,
-    courses: <CoursesPage view="browse" />,
-    'my-courses': <CoursesPage view="my-learning" />,
-    users: <UsersPage />,
-    assignments: <AssignmentsPage />,
-    announcements: <AnnouncementsPage />,
-    analytics: <AnalyticsPage />,
-    settings: <SettingsPage />,
-    content: <ContentPage />,
+    navigate('/login');
   };
 
   return (
     <div className="app-layout">
-      <Sidebar activePage={activePage} setActivePage={setActivePage} onLogout={handleLogout} />
+      <Sidebar onLogout={handleLogout} />
       <main className="main-content">
-        <TopHeader activePage={activePage} />
+        <TopHeader />
         <div className="page-content">
-          {pageMap[activePage] ?? <Dashboard />}
+          <Routes>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/courses" element={<CoursesPage view="browse" />} />
+            <Route path="/my-courses" element={<CoursesPage view="my-learning" />} />
+            <Route path="/users" element={<UsersPage />} />
+            <Route path="/assignments" element={<AssignmentsPage />} />
+            <Route path="/announcements" element={<AnnouncementsPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="/content" element={<ContentPage />} />
+            {/* Catch-all route to redirect unknown paths to dashboard */}
+            <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          </Routes>
         </div>
       </main>
     </div>
